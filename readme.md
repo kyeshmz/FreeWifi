@@ -1,5 +1,7 @@
 # Free Wifi
 
+> **Bun spin-off with compiled executable → [`bun/`](bun/)** — this repo now includes a Bun-native port that ships as two standalone executables (`wifi-users` + `spoof-mac`, 60M Mach-O, `bun build --compile`, no Python/pip). See [`bun/README.md`](bun/README.md) and [Releases](https://github.com/kyeshmz/FreeWifi/releases/tag/v1.0.0) for the `tar.gz`/`zip` distributables. Original Python tutorial below is unchanged.
+
 This short tutorial describes a few methods for gaining access to the Internet, [a basic human right](https://en.wikipedia.org/wiki/Right_to_Internet_access#2011:_UN_Special_Rapporteur_report), from public wireless networks.
 
 This tutorial has been tested on Mac and a Raspberry Pi. It should generally work on Linux, and hasn't been tested on Windows.

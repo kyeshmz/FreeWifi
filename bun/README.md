@@ -1,8 +1,8 @@
-# FreeWifi Bun — Spin-off Fork
+# FreeWifi — Bun Spin-off with Compiled Executable
 
-> **Spin-off / Fork of [kylemcdonald/FreeWifi](https://github.com/kylemcdonald/FreeWifi)** — same idea, Bun-native rewrite, standalone executables, no Python required.
+> **Bun spin-off with compiled executable** — fork of [kylemcdonald/FreeWifi](https://github.com/kylemcdonald/FreeWifi) rewritten in Bun + `bun build --compile` to two standalone Mach-O binaries (no Python/pip).
 
-This is **not** the original repo. Original Python implementation lives at [`kylemcdonald/FreeWifi`](https://github.com/kylemcdonald/FreeWifi) (MIT, 2017). This `bun/` directory is an independent port that strips the Python/`pip` dependency and ships as two compiled binaries. Python version in `../wifi-users.py` is untouched.
+This is **not** the original repo. Original Python implementation lives at [`kylemcdonald/FreeWifi`](https://github.com/kylemcdonald/FreeWifi) (MIT, 2017). This `bun/` directory is an independent port that ships as **two compiled executables** (`wifi-users` + `spoof-mac`, 60M each, `dist/` via `bun --compile`, distributables in `release/` as `tar.gz`/`zip` ~22M). Python version in `../wifi-users.py` is untouched. See [Releases](https://github.com/kyeshmz/FreeWifi/releases/tag/v1.0.0).
 
 *Dedicated to Lauren McCarthy, as the original was — plus every café with a 30-minute timer.*
 
