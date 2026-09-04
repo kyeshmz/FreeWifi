@@ -1,0 +1,39 @@
+{
+  "name": "freewifi-bun",
+  "version": "1.0.0",
+  "description": "Bun-native spin-off fork of kylemcdonald/FreeWifi — two standalone executables (wifi-users + spoof-mac), no Python required",
+  "module": "src/wifi-users.ts",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kylemcdonald/FreeWifi"
+  },
+  "keywords": ["wifi", "spoof-mac", "tcpdump", "bun", "macos", "linux"],
+  "bin": {
+    "wifi-users": "./src/wifi-users.ts",
+    "spoof-mac": "./src/spoof-mac.ts"
+  },
+  "scripts": {
+    "start": "bun src/wifi-users.ts",
+    "dev": "bun --hot src/wifi-users.ts",
+    "spoof": "bun src/spoof-mac.ts",
+    "build:wifi": "bun build --compile --target=bun-darwin-arm64 src/wifi-users.ts --outfile dist/wifi-users",
+    "build:spoof": "bun build --compile --target=bun-darwin-arm64 src/spoof-mac.ts --outfile dist/spoof-mac",
+    "build": "bun run build:wifi && bun run build:spoof",
+    "build:all": "bun run build && bun build --compile --target=bun-darwin-x64 src/wifi-users.ts --outfile dist/wifi-users-darwin-x64 && bun build --compile --target=bun-linux-x64 src/wifi-users.ts --outfile dist/wifi-users-linux-x64 && bun build --compile --target=bun-darwin-x64 src/spoof-mac.ts --outfile dist/spoof-mac-darwin-x64 && bun build --compile --target=bun-linux-x64 src/spoof-mac.ts --outfile dist/spoof-mac-linux-x64",
+    "dist:wifi": "mkdir -p release && tar -czf release/freewifi-wifi-users-darwin-arm64.tar.gz -C dist wifi-users && zip -j -q release/freewifi-wifi-users-darwin-arm64.zip dist/wifi-users && echo \"dist 1/2: wifi-users\" && ls -lh release/freewifi-wifi-users-*",
+    "dist:spoof": "mkdir -p release && tar -czf release/freewifi-spoof-mac-darwin-arm64.tar.gz -C dist spoof-mac && zip -j -q release/freewifi-spoof-mac-darwin-arm64.zip dist/spoof-mac && echo \"dist 2/2: spoof-mac\" && ls -lh release/freewifi-spoof-mac-*",
+    "dist": "bun run build && bun run dist:wifi && bun run dist:spoof && echo \"---\" && ls -lh release/",
+    "dist:all": "bun run build:all && mkdir -p release && tar -czf release/freewifi-wifi-users-darwin-arm64.tar.gz -C dist wifi-users && tar -czf release/freewifi-wifi-users-linux-x64.tar.gz -C dist wifi-users-linux-x64 && tar -czf release/freewifi-spoof-mac-darwin-arm64.tar.gz -C dist spoof-mac && tar -czf release/freewifi-spoof-mac-linux-x64.tar.gz -C dist spoof-mac-linux-x64 && ls -lh release/",
+    "dist:clean": "rm -rf release && echo \"cleaned release/\"",
+    "release:check": "ls -lh dist/ release/ 2>&1; file dist/* 2>&1 | head"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
