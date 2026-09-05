@@ -69,6 +69,11 @@ sudo ./spoof-mac set aa:bb:cc:dd:ee:ff en0
 sudo ./spoof-mac reset en0
 ```
 
+For the simplest workflow, just run `sudo ./spoof-mac`. It automatically finds
+your Wi-Fi interface, chooses a locally administered MAC address, and retries
+with another address if the change fails. `sudo ./spoof-mac randomize` is an
+equivalent shortcut.
+
 Each `tar.gz` is ~20M, `zip` is same. Linux? Use the `-linux-x64` variant (cross-compiled from macOS).
 
 ### Option B — Run from source (Bun)
@@ -85,6 +90,7 @@ bun src/spoof-mac.ts normalize AA-BB-CC-DD-EE-FF
 
 # needs sudo for real use
 sudo bun src/wifi-users.ts -p 1000
+sudo bun src/spoof-mac.ts
 sudo bun src/spoof-mac.ts randomize Wi-Fi
 ```
 

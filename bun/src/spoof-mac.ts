@@ -4,8 +4,9 @@
  * Manage MAC address spoofing on macOS / Linux
  *
  * Usage:
+ *   spoof-mac                    # auto-detect Wi-Fi and randomize it
  *   spoof-mac list [--wifi]
- *   spoof-mac randomize [--local] <devices>...
+ *   spoof-mac randomize [--local] [<devices>...]
  *   spoof-mac set <mac> <devices>...
  *   spoof-mac reset <devices>...
  *   spoof-mac normalize <mac>
@@ -17,8 +18,9 @@ function printHelp() {
   console.log(`SpoofMAC (Bun port)
 
 Usage:
+    spoof-mac                    Auto-detect Wi-Fi and randomize it.
     spoof-mac list [--wifi]
-    spoof-mac randomize [--local] <devices>...
+    spoof-mac randomize [--local] [<devices>...]
     spoof-mac set <mac> <devices>...
     spoof-mac reset <devices>...
     spoof-mac normalize <mac>
@@ -63,32 +65,66 @@ function randomMac(locallyAdministered = false): string {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join(":");
 }
 
+async function getWifiInterfaces(): Promise<string[]> {
+  const interfaces: string[] = [];
+
+  if (process.platform === "darwin") {
+    const out = await exec(["networksetup", "-listallhardwareports"]);
+    let isWifiPort = false;
+    for (const line of out.split("\n")) {
+      if (line.startsWith("Hardware Port:")) {
+        isWifiPort = line.includes("Wi-Fi") || line.includes("AirPort");
+      } else if (isWifiPort) {
+        const match = line.match(/^Device:\s*(\S+)/);
+        if (match) {
+          interfaces.push(match[1]!);
+          isWifiPort = false;
+        }
+      }
+    }
+    return interfaces;
+  }
+
+  try {
+    const out = await exec(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"]);
+    for (const line of out.split("\n")) {
+      const [device, type] = line.split(":");
+      if (device && type === "wifi") interfaces.push(device);
+    }
+  } catch {}
+
+  if (interfaces.length) return interfaces;
+
+  try {
+    const out = await exec(["iwconfig"]);
+    for (const line of out.split("\n")) {
+      if (line && !line.startsWith(" ") && !line.includes("no wireless extensions")) {
+        const device = line.split(/\s+/)[0];
+        if (device) interfaces.push(device);
+      }
+    }
+  } catch {}
+
+  return interfaces;
+}
+
 async function listInterfaces(wifiOnly: boolean): Promise<void> {
   // Try macOS networksetup for wifi filter
   if (wifiOnly) {
     try {
-      const out = await exec(["networksetup", "-listallhardwareports"]);
-      let expectDevice = false;
-      let wifiDev: string | null = null;
-      for (const line of out.split("\n")) {
-        if (expectDevice) {
-          const m = line.match(/Device:\s*(\S+)/);
-          if (m) wifiDev = m[1]!;
-          expectDevice = false;
-        } else if (line.includes("Wi-Fi") || line.includes("AirPort")) {
-          expectDevice = true;
-        }
-      }
-      if (wifiDev) {
+      const wifiDevices = await getWifiInterfaces();
+      if (wifiDevices.length) {
         // get mac via ifconfig
-        try {
-          const ifOut = await exec(["ifconfig", wifiDev]);
-          const m = ifOut.match(/ether\s+([0-9a-f:]+)/i);
-          const mac = m ? m[1]! : "unknown";
-          console.log(`${wifiDev}\t${mac}\tWi-Fi`);
-          return;
-        } catch {}
-        console.log(wifiDev);
+        for (const wifiDev of wifiDevices) {
+          try {
+            const ifOut = await exec(["ifconfig", wifiDev]);
+            const m = ifOut.match(/ether\s+([0-9a-f:]+)/i);
+            const mac = m ? m[1]! : "unknown";
+            console.log(`${wifiDev}\t${mac}\tWi-Fi`);
+          } catch {
+            console.log(wifiDev);
+          }
+        }
         return;
       }
     } catch {}
@@ -157,6 +193,30 @@ async function setMac(device: string, mac: string): Promise<void> {
   }
 }
 
+async function autoRandomize(): Promise<void> {
+  const devices = await getWifiInterfaces();
+  if (!devices.length) {
+    throw new Error("Could not find a Wi-Fi interface. Connect to Wi-Fi and try again.");
+  }
+
+  const failures: string[] = [];
+  for (const device of devices) {
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const mac = randomMac(true);
+      eprint(`Trying ${device} with ${mac} (attempt ${attempt}/5) ...`);
+      try {
+        await setMac(device, mac);
+        return;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${device}: ${message}`);
+      }
+    }
+  }
+
+  throw new Error(`Could not change any Wi-Fi interface.\n${failures.join("\n")}`);
+}
+
 async function resetMac(device: string): Promise<void> {
   // On macOS, resetting is `ifconfig <dev> ether` without mac doesn't work.
   // We use `networksetup` or just tell user to use original per `ifconfig`? The true hardware MAC can be fetched via `networksetup -getmacaddress`?
@@ -176,7 +236,11 @@ async function resetMac(device: string): Promise<void> {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (!args.length || args.includes("-h") || args.includes("--help")) {
+  if (!args.length) {
+    await autoRandomize();
+    return;
+  }
+  if (args.includes("-h") || args.includes("--help")) {
     printHelp();
     return;
   }
@@ -196,7 +260,10 @@ async function main() {
   } else if (cmd === "randomize") {
     const local = args.includes("--local");
     const devices = args.slice(1).filter(a => a !== "--local" && a !== "randomize");
-    if (!devices.length) { eprint("randomize requires <devices>"); process.exit(1); }
+    if (!devices.length) {
+      await autoRandomize();
+      return;
+    }
     for (const dev of devices) {
       const mac = randomMac(local);
       eprint(`Randomizing ${dev} to ${mac} ...`);
